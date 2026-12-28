@@ -645,6 +645,7 @@ select {
 }
 
 .hud-layer {
+  z-index: 10;
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -2394,7 +2395,7 @@ body {
 .touch-action-cluster {
   position: absolute;
   right: max(14px, calc(var(--safe-right) + 10px));
-  bottom: max(16px, calc(var(--safe-bottom) + 10px));
+  bottom: max(64px, calc(var(--safe-bottom) + 56px));
   display: grid;
   grid-template-columns: repeat(3, auto);
   gap: 8px;

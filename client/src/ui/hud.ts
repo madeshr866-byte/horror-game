@@ -139,7 +139,7 @@ export function createHud(initial: HudView, callbacks: HudCallbacks): HudHandle 
   // Limited-visibility hiding-spot peek overlay
   const hideOverlay = makeEl('div', 'hide-overlay');
   hideOverlay.id = 'hud-hide-overlay';
-  const hideCaption = makeEl('div', 'hide-caption', 'HIDDEN · Press E to exit');
+  const hideCaption = makeEl('div', 'hide-caption', (isTouchDevice() ? 'HIDDEN · Tap USE to exit' : 'HIDDEN · Press E to exit'));
   hideOverlay.appendChild(hideCaption);
 
   // Red caught flash overlay
@@ -341,7 +341,7 @@ export function createHud(initial: HudView, callbacks: HudCallbacks): HudHandle 
   const flashlightWrap = makeEl('div', 'stamina-wrap');
   flashlightWrap.id = 'hud-flashlight-wrap';
   const flashlightHeader = makeEl('div', 'stamina-header');
-  const flashlightLabel = makeEl('span', undefined, 'LIGHT (F) OFF');
+  const flashlightLabel = makeEl('span', undefined, (isTouchDevice() ? 'LIGHT OFF' : 'LIGHT (F) OFF'));
   const flashlightValue = makeEl('span', undefined, '100%');
   flashlightHeader.append(flashlightLabel, flashlightValue);
   const flashlightTrack = makeEl('div', 'stamina-track');
@@ -356,12 +356,12 @@ export function createHud(initial: HudView, callbacks: HudCallbacks): HudHandle 
 
   const spectateBar = makeEl('div', 'spectate-bar');
   spectateBar.id = 'hud-spectate-bar';
-  const prevSpecBtn = makeEl('button', 'btn btn-small', 'Prev (Q)');
+  const prevSpecBtn = makeEl('button', 'btn btn-small', (isTouchDevice() ? 'Prev' : 'Prev (Q)'));
   prevSpecBtn.type = 'button';
   prevSpecBtn.id = 'spectate-prev-btn';
   prevSpecBtn.addEventListener('click', () => callbacks.onCycleSpectate(-1));
   const specLabel = makeEl('span', 'spectate-label', 'Spectating');
-  const nextSpecBtn = makeEl('button', 'btn btn-small', 'Next (E)');
+  const nextSpecBtn = makeEl('button', 'btn btn-small', (isTouchDevice() ? 'Next' : 'Next (E)'));
   nextSpecBtn.type = 'button';
   nextSpecBtn.id = 'spectate-next-btn';
   nextSpecBtn.addEventListener('click', () => callbacks.onCycleSpectate(1));
@@ -536,7 +536,7 @@ export function createHud(initial: HudView, callbacks: HudCallbacks): HudHandle 
     if (view.phase === 'playing' && view.status === 'downed') {
       statusAlert.style.display = '';
       statusAlert.className = 'status-alert downed';
-      statusAlert.textContent = `DOWNED · ${view.downedRemainingSec}s left · Wait for teammate to hold E`;
+      statusAlert.textContent = `DOWNED · ${view.downedRemainingSec}s left · Wait for teammate to hold ${isTouchDevice() ? 'USE' : 'E'}`;
     } else if (view.phase === 'playing' && view.rooted && view.role === 'survivor') {
       statusAlert.style.display = '';
       statusAlert.className = 'status-alert rooted';
@@ -625,7 +625,7 @@ export function createHud(initial: HudView, callbacks: HudCallbacks): HudHandle 
       ? `hide-overlay active kind-${view.hidingSpotKind || 'closet'}`
       : 'hide-overlay';
     if (isHidden) {
-      hideCaption.textContent = `HIDDEN (${view.hidingSpotKind || 'spot'}) · Press E to exit`;
+      hideCaption.textContent = `HIDDEN (${view.hidingSpotKind || 'spot'}) · ${isTouchDevice() ? 'Tap USE' : 'Press E'} to exit`;
     }
 
     const showPrompt =
@@ -695,7 +695,7 @@ export function createHud(initial: HudView, callbacks: HudCallbacks): HudHandle 
     const batPct = Math.round(
       Math.max(0, Math.min(100, (view.flashlightBattery / FLASHLIGHT_MAX_BATTERY) * 100)),
     );
-    flashlightLabel.textContent = view.flashlightOn ? 'LIGHT (F) ON' : 'LIGHT (F) OFF';
+    flashlightLabel.textContent = (view.flashlightOn ? 'LIGHT ON' : 'LIGHT OFF');
     flashlightValue.textContent = `${batPct}%`;
     flashlightFill.style.width = `${batPct}%`;
     flashlightFill.classList.toggle('active', view.flashlightOn);

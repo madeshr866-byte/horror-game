@@ -483,10 +483,10 @@ export class GameScene {
     this.camera.far = isMobile ? 55 : 120;
     this.camera.updateProjectionMatrix();
     if (this.scene.fog instanceof THREE.Fog) {
-      this.scene.fog.near = isMobile ? this.baseFogNear * 0.85 : this.baseFogNear;
-      this.scene.fog.far = isMobile ? this.baseFogFar * 0.72 : this.baseFogFar;
+      this.scene.fog.near = isMobile ? this.baseFogNear : this.baseFogNear;
+      this.scene.fog.far = isMobile ? this.baseFogFar * 0.92 : this.baseFogFar;
     } else if (this.scene.fog instanceof THREE.FogExp2) {
-      this.scene.fog.density = isMobile ? this.baseFogDensity * 1.35 : this.baseFogDensity;
+      this.scene.fog.density = isMobile ? this.baseFogDensity * 1.05 : this.baseFogDensity;
     }
 
     this.applyEffectiveRenderScale();
@@ -886,7 +886,7 @@ export class GameScene {
     const grannyBoost = this.localRole === 'granny' ? GRANNY_PLAYER_AMBIENT_BOOST : 0;
     const maxPointLights =
       this.settings.graphicsQuality === 'mobile' || this.settings.graphicsQuality === 'low'
-        ? 2
+        ? 4
         : this.settings.graphicsQuality === 'medium'
           ? 3
           : 99;
@@ -896,7 +896,7 @@ export class GameScene {
     let closestPoint: THREE.PointLight | null = null;
     let closestDistSq = Number.POSITIVE_INFINITY;
 
-    for (const handle of this.builtMap.lights) {
+    for (const handle of [...this.builtMap.lights].sort((a, b) => Math.hypot(a.position.x - this.camera.position.x, a.position.z - this.camera.position.z) - Math.hypot(b.position.x - this.camera.position.x, b.position.z - this.camera.position.z))) {
       if (!handle.isPoint) {
         // Player Granny gets a slight dark-vision ambient boost for fairness.
         handle.light.intensity = (handle.baseIntensity + grannyBoost) * brightness;

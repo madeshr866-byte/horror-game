@@ -1,3 +1,4 @@
+import { isTouchDevice } from '../mobile/device.js';
 import { FIRST_RUN_HINT_STORAGE_KEY } from '@escape/shared';
 import type { EntityRole } from '@escape/shared';
 import type { HudView } from './types.js';
@@ -127,8 +128,8 @@ export function createFirstRunHintOverlay(
   const title = role === 'granny' ? 'First Match — You are Granny' : 'First Match — Quick Controls';
   const body =
     role === 'granny'
-      ? 'Hunt down survivors before they unlock the exit. Attack with Click/F, use Q/Shift/R/T for abilities, and watch closed doors or hiding spots.'
-      : 'Stay quiet with C (crouch), save Shift (sprint) for chases, toggle light with F, press E to interact/hide, and follow the top-left Objective tracker to escape.';
+      ? (isTouchDevice() ? 'Hunt down survivors before they unlock the exit. Tap ATTACK to strike, use the ability buttons, and watch closed doors or hiding spots.' : 'Hunt down survivors before they unlock the exit. Attack with Click/F, use Q/Shift/R/T for abilities, and watch closed doors or hiding spots.')
+      : (isTouchDevice() ? 'Tap Crouch to stay quiet, save Sprint for chases, tap Light for your flashlight, tap USE to interact or hide, and follow the Objective tracker to escape.' : 'Stay quiet with C (crouch), save Shift (sprint) for chases, toggle light with F, press E to interact/hide, and follow the top-left Objective tracker to escape.');
 
   const textCol = makeEl('div', 'first-run-copy');
   textCol.append(makeEl('strong', undefined, title), makeEl('span', undefined, body));
@@ -149,6 +150,17 @@ export function createFirstRunHintOverlay(
  * Picks a single non-intrusive contextual HUD hint based on live state.
  */
 export function getContextualHint(view: HudView): string {
+  let hint = desktopHint(view);
+  if (!isTouchDevice()) return hint;
+  const swaps: Array<[string, string]> = [['Press Q for Scent Pulse', 'Tap Scent'], ['Press R to', 'Tap Trap to'],
+    ['Left-click or press F', 'Tap ATTACK'], ['Right-click to throw', 'Tap Throw to toss'],
+    ['Press F to', 'Tap Light to'], ['Hold C to', 'Tap Crouch to'],
+    ['Ease off Shift', 'Toggle Sprint off'], ['Press G to', 'Tap Drop to']];
+  for (const [from, to] of swaps) hint = hint.replace(from, to);
+  return hint;
+}
+
+function desktopHint(view: HudView): string {
   if (view.phase !== 'playing' || view.status !== 'alive' || view.hidingSpotId !== '') {
     return '';
   }

@@ -312,6 +312,7 @@ export class TouchControls {
       this.callbacks.onHapticInteract();
     });
     this.gInteractBtn.addEventListener('pointerup', () => this.callbacks.onInteractUp());
+    this.gInteractBtn.addEventListener('pointercancel', () => this.callbacks.onInteractUp());
 
     this.gScentBtn = createTouchAbilityBtn('touch-btn-scent', 'Scent', () => {
       this.callbacks.onUseAbility('scent_pulse');

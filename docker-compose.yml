@@ -1,0 +1,33 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: "2567"
+      CLIENT_URL: "${CLIENT_URL:-http://localhost:8080}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}"
+      SNAPSHOT_RATE_HZ: "${SNAPSHOT_RATE_HZ:-20}"
+      RECONNECT_GRACE_SEC: "${RECONNECT_GRACE_SEC:-30}"
+      MAX_ROOMS: "${MAX_ROOMS:-60}"
+      MAX_ROOMS_PER_IP: "${MAX_ROOMS_PER_IP:-8}"
+      LOOKUP_RATE_LIMIT_PER_MIN: "${LOOKUP_RATE_LIMIT_PER_MIN:-40}"
+      IDLE_LOBBY_TIMEOUT_MS: "${IDLE_LOBBY_TIMEOUT_MS:-600000}"
+      IDLE_MATCH_TIMEOUT_MS: "${IDLE_MATCH_TIMEOUT_MS:-300000}"
+      TRUST_PROXY: "${TRUST_PROXY:-1}"
+    ports:
+      - "2567:2567"
+    restart: unless-stopped
+
+  # Serves the static client build (run `VITE_SERVER_URL=http://localhost:2567 npm run build --workspace=@escape/client` first)
+  web:
+    image: caddy:2-alpine
+    depends_on:
+      - server
+    ports:
+      - "8080:80"
+    volumes:
+      - ./client/dist:/srv/client:ro
+      - ./Caddyfile.local:/etc/caddy/Caddyfile:ro
+    restart: unless-stopped

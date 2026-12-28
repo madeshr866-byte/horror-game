@@ -1,0 +1,7 @@
+# Local HTTP production test Caddyfile (used by docker-compose.yml)
+:80 {
+  root * /srv/client
+  encode zstd gzip
+  try_files {path} /index.html
+  file_server
+}

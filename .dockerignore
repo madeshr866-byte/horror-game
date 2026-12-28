@@ -1,0 +1,12 @@
+node_modules
+dist
+client/dist
+server/dist
+shared/dist
+.git
+.env
+.env.*
+*.log
+npm-debug.log*
+scratch
+browser_evidence

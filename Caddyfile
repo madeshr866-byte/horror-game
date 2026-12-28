@@ -1,0 +1,14 @@
+# VPS Production Caddyfile (Automatic HTTPS via Let's Encrypt)
+# Replace game.example.com and api.example.com with your real DNS records.
+
+game.example.com {
+  root * /srv/client
+  encode zstd gzip
+  try_files {path} /index.html
+  file_server
+}
+
+api.example.com {
+  # Caddy automatically upgrades WebSocket connections (wss://)
+  reverse_proxy server:2567
+}

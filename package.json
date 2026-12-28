@@ -1,0 +1,26 @@
+{
+  "name": "granny-escape-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "npm run build --workspace=@escape/shared && concurrently -k -n SHARED,SERVER,CLIENT -c cyan,magenta,green \"npm run dev --workspace=@escape/shared\" \"npm run dev --workspace=@escape/server\" \"npm run dev --workspace=@escape/client\"",
+    "build": "npm run build --workspace=@escape/shared && npm run build --workspace=@escape/server && npm run build --workspace=@escape/client",
+    "build:server": "npm run build --workspace=@escape/shared && npm run build --workspace=@escape/server",
+    "build:client": "npm run build --workspace=@escape/shared && npm run build --workspace=@escape/client",
+    "start": "npm run start --workspace=@escape/server",
+    "loadtest": "node server/scripts/load_test.mjs",
+    "typecheck": "npm run build --workspace=@escape/shared && npm run typecheck --workspace=@escape/server && npm run typecheck --workspace=@escape/client",
+    "test": "npm run build --workspace=@escape/shared && npm run build --workspace=@escape/server && node --test shared/tests/navigation.test.mjs shared/tests/house_map.test.mjs shared/tests/forest_map.test.mjs shared/tests/office_map.test.mjs shared/tests/audio_and_flashlight.test.mjs shared/tests/m5_mechanics.test.mjs shared/tests/m7_security.test.mjs shared/tests/m9_match_flow.test.mjs shared/tests/m10_mobile.test.mjs server/tests/door_debounce.test.mjs server/tests/ai_lifecycle.test.mjs server/tests/ai_abilities.test.mjs server/tests/m10_telemetry.test.mjs client/tests/asset_manifest.test.mjs",
+    "test:live": "node server/tests/live/run_all.mjs",
+    "matches:stats": "node server/scripts/aggregate_matches.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.9.3"
+  }
+}

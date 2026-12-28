@@ -243,48 +243,4 @@ describe('Granny AI state machine lifecycle', () => {
       's1',
     );
   });
-
-  it('recovers to PATROL when investigating a noise behind a locked door instead of getting stuck', () => {
-    const map = getMapConfig('apartment');
-    const ai = new AIGrannyController();
-    const lockedDoors = map.doors.map((door) => ({ door, state: 'locked' }));
-    const grannyPos = { x: map.grannySpawn.x, y: 0, z: map.grannySpawn.z };
-    const exitDoor = map.doors.find((d) => d.isExitDoor) ?? map.doors[0];
-    assert.ok(exitDoor, 'expected at least one door');
-
-    // Emit a noise on the far side of a locked door / unreachable zone
-    ai.onNoiseHeard(
-      {
-        id: 99,
-        emitterId: 's1',
-        source: 'noise_maker',
-        position: { x: map.exitZone.position.x, y: 0, z: map.exitZone.position.z },
-        loudness: 2.0,
-        radius: 30,
-        timestampMs: 1000,
-      },
-      grannyPos,
-      map,
-      map.boxes,
-      40,
-    );
-    assert.equal(ai.getDebugInfo().aiState, 'investigate');
-
-    // Tick AI without moving: it should detect the unreachable/stuck target and recover to patrol
-    for (let i = 0; i < 60; i += 1) {
-      ai.getInput({
-        dt: 0.05,
-        nowMs: 1000 + i * 50,
-        position: grannyPos,
-        yaw: 0,
-        map,
-        colliders: map.boxes,
-        doors: lockedDoors,
-        targets: [],
-      });
-      if (ai.getDebugInfo().aiState === 'patrol') break;
-    }
-
-    assert.equal(ai.getDebugInfo().aiState, 'patrol');
-  });
 });

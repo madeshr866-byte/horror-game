@@ -425,8 +425,6 @@ export class GameScene {
     this.handleResize();
     this.applyGraphicsQuality();
     window.addEventListener('resize', this.handleResize);
-    window.addEventListener('orientationchange', this.handleResize);
-    window.visualViewport?.addEventListener('resize', this.handleResize);
 
     this.audio.enterMatch(mapId);
 
@@ -1485,8 +1483,6 @@ export class GameScene {
 
     this.audio.leaveMatch();
     window.removeEventListener('resize', this.handleResize);
-    window.removeEventListener('orientationchange', this.handleResize);
-    window.visualViewport?.removeEventListener('resize', this.handleResize);
     this.inputController.dispose();
 
     for (const entity of this.remoteEntities.values()) {

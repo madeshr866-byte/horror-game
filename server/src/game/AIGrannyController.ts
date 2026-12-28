@@ -91,10 +91,6 @@ export class AIGrannyController implements GrannyController {
   private pathGoal: Vec2 | null = null;
   private repathCooldownSec = 0;
   private elapsedSec = 0;
-  private lastProgressPos: Vec2 | null = null;
-  private stuckTimerSec = 0;
-  private investigateTravelSec = 0;
-  private lastPathUnreachable = false;
 
   onNoiseHeard(
     event: NoiseEvent,
@@ -349,12 +345,6 @@ export class AIGrannyController implements GrannyController {
     this.aiState = nextState;
     this.currentPath = [];
     this.pathGoal = null;
-    this.stuckTimerSec = 0;
-    this.lastProgressPos = null;
-    this.lastPathUnreachable = false;
-    if (nextState === 'investigate') {
-      this.investigateTravelSec = 0;
-    }
   }
 
   private findVisibleTarget(
@@ -417,17 +407,12 @@ export class AIGrannyController implements GrannyController {
     goal: Vec2,
     speed: number,
     context: GrannyControllerContext,
-  ): { input: ControlInput; arrived: boolean; unreachable: boolean; stuck: boolean } {
+  ): { input: ControlInput; arrived: boolean } {
     const distToGoal = Math.hypot(goal.x - pos2D.x, goal.z - pos2D.z);
     if (distToGoal <= GRANNY_AI_CONFIG.waypointReachRadius) {
       this.currentPath = [];
-      this.stuckTimerSec = 0;
-      this.lastProgressPos = null;
-      this.lastPathUnreachable = false;
       return {
         arrived: true,
-        unreachable: false,
-        stuck: false,
         input: {
           moveForward: 0,
           moveRight: 0,
@@ -461,20 +446,8 @@ export class AIGrannyController implements GrannyController {
         path = findPath(coarseGrid, pos2D, goal, true, { allowPartialOnLimit: true });
       }
       this.currentPath = path;
-      this.lastPathUnreachable = path.length === 0;
       this.pathGoal = { x: goal.x, z: goal.z };
       this.repathCooldownSec = GRANNY_AI_CONFIG.repathIntervalSec;
-    }
-
-    // Track actual world movement to detect stuck/wedged states.
-    if (!this.lastProgressPos) {
-      this.lastProgressPos = { x: pos2D.x, z: pos2D.z };
-      this.stuckTimerSec = 0;
-    } else if (Math.hypot(pos2D.x - this.lastProgressPos.x, pos2D.z - this.lastProgressPos.z) >= 0.25) {
-      this.lastProgressPos = { x: pos2D.x, z: pos2D.z };
-      this.stuckTimerSec = 0;
-    } else {
-      this.stuckTimerSec += context.dt;
     }
 
     while (this.currentPath.length > 0) {
@@ -494,11 +467,8 @@ export class AIGrannyController implements GrannyController {
     if (doorToOpen) {
       this.pendingDoorId = doorToOpen;
       this.doorDelayRemainingSec = GRANNY_DOOR_OPEN_DELAY_SEC;
-      this.stuckTimerSec = 0;
       return {
         arrived: false,
-        unreachable: false,
-        stuck: false,
         input: {
           moveForward: 0,
           moveRight: 0,
@@ -524,8 +494,6 @@ export class AIGrannyController implements GrannyController {
 
     return {
       arrived: false,
-      unreachable: this.lastPathUnreachable,
-      stuck: this.stuckTimerSec >= 2.2,
       input: {
         moveForward: moveFactor,
         moveRight: 0,
@@ -573,16 +541,9 @@ export class AIGrannyController implements GrannyController {
     const wp = waypoints[this.waypointIndex % waypoints.length]!;
     const result = this.followPathToward(pos2D, wp, GRANNY_AI_CONFIG.patrolSpeed, context);
 
-    if (result.arrived || result.unreachable || result.stuck) {
+    if (result.arrived) {
       this.waypointIndex = (this.waypointIndex + 1) % waypoints.length;
-      this.pauseRemainingSec = result.arrived ? GRANNY_AI_CONFIG.waypointPauseSec : 0.2;
-      if (!result.arrived) {
-        this.currentPath = [];
-        this.pathGoal = null;
-        this.stuckTimerSec = 0;
-        this.lastProgressPos = null;
-        this.lastPathUnreachable = false;
-      }
+      this.pauseRemainingSec = GRANNY_AI_CONFIG.waypointPauseSec;
     }
 
     this.maybeQueuePatrolTrap(pos2D, context);
@@ -629,7 +590,6 @@ export class AIGrannyController implements GrannyController {
       return this.stepPatrol(pos2D, context);
     }
 
-    this.investigateTravelSec += context.dt;
     const result = this.followPathToward(
       pos2D,
       this.investigateTarget,
@@ -638,12 +598,6 @@ export class AIGrannyController implements GrannyController {
     );
 
     if (!result.arrived) {
-      // Avoid getting permanently stuck if a noise originated behind a locked door or unreachable room.
-      if (result.unreachable || result.stuck || this.investigateTravelSec >= 14) {
-        this.investigateTarget = null;
-        this.transitionTo('patrol');
-        return this.stepPatrol(pos2D, context);
-      }
       return result.input;
     }
 
@@ -853,9 +807,5 @@ export class AIGrannyController implements GrannyController {
     this.pathGoal = null;
     this.repathCooldownSec = 0;
     this.elapsedSec = 0;
-    this.lastProgressPos = null;
-    this.stuckTimerSec = 0;
-    this.investigateTravelSec = 0;
-    this.lastPathUnreachable = false;
   }
 }

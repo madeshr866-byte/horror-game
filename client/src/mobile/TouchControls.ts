@@ -437,7 +437,6 @@ export class TouchControls {
     this.lookDeltaX = 0;
     this.lookDeltaY = 0;
     this.joyKnob.style.transform = 'translate(-50%, -50%)';
-    this.interactBtn.classList.remove('pressed');
     this.callbacks.onInteractUp();
   }
 

@@ -55,17 +55,6 @@ export class InputController {
   private flashlightMode: FlashlightMode = 'toggle';
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    const target = event.target as HTMLElement | null;
-    if (
-      target &&
-      (target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target instanceof HTMLSelectElement ||
-        target.isContentEditable)
-    ) {
-      return;
-    }
-
     const isF3 = event.code === 'F3' || event.key === 'F3';
     const isBackquote = event.code === 'Backquote' || event.key === '`';
     const isF4 = event.code === 'F4' || event.key === 'F4';

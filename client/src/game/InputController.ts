@@ -288,6 +288,7 @@ export class InputController {
       });
       this.yaw = mapped.yaw;
       this.pitch = mapped.pitch;
+      this.crouching = mapped.crouch;
       if (
         Math.abs(mapped.moveForward) > 0.01 ||
         Math.abs(mapped.moveRight) > 0.01 ||

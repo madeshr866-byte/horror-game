@@ -888,7 +888,7 @@ export class GameScene {
       this.settings.graphicsQuality === 'mobile' || this.settings.graphicsQuality === 'low'
         ? 4
         : this.settings.graphicsQuality === 'medium'
-          ? 3
+          ? 6
           : 99;
     const allowPointShadow = this.settings.graphicsQuality === 'high';
     let pointIndex = 0;

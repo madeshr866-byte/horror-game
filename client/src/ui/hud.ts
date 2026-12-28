@@ -511,6 +511,7 @@ export function createHud(initial: HudView, callbacks: HudCallbacks): HudHandle 
       root.appendChild(firstRunEl);
     }
 
+    if (firstRunEl) firstRunEl.style.display = view.phase === 'playing' ? '' : 'none';
     const showTimer = view.phase === 'playing' && view.matchTimerRemainingSec > 0;
     timerPill.style.display = showTimer ? '' : 'none';
     if (showTimer) {

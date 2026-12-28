@@ -137,7 +137,7 @@ export function createFirstRunHintOverlay(
   const dismissBtn = makeEl('button', 'btn btn-small btn-primary', 'Got it');
   dismissBtn.type = 'button';
   dismissBtn.id = 'first-run-dismiss-btn';
-  dismissBtn.addEventListener('click', () => {
+  dismissBtn.addEventListener('pointerdown', () => {
     dismissFirstRunHint();
     onDismiss();
   });

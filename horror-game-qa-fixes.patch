@@ -1,0 +1,317 @@
+diff --git a/Caddyfile b/Caddyfile
+index 46d333c..32977f1 100644
+--- a/Caddyfile
++++ b/Caddyfile
+@@ -4,6 +4,11 @@
+ game.example.com {
+   root * /srv/client
+   encode zstd gzip
++  header /sw.js Cache-Control "no-cache"
++  header /manifest.webmanifest {
++    Content-Type "application/manifest+json"
++    Cache-Control "no-cache"
++  }
+   try_files {path} /index.html
+   file_server
+ }
+diff --git a/Caddyfile.local b/Caddyfile.local
+index 3c63655..2da6561 100644
+--- a/Caddyfile.local
++++ b/Caddyfile.local
+@@ -2,6 +2,11 @@
+ :80 {
+   root * /srv/client
+   encode zstd gzip
++  header /sw.js Cache-Control "no-cache"
++  header /manifest.webmanifest {
++    Content-Type "application/manifest+json"
++    Cache-Control "no-cache"
++  }
+   try_files {path} /index.html
+   file_server
+ }
+diff --git a/client/src/game/GameScene.ts b/client/src/game/GameScene.ts
+index 5d4592c..bba9dad 100644
+--- a/client/src/game/GameScene.ts
++++ b/client/src/game/GameScene.ts
+@@ -425,6 +425,8 @@ export class GameScene {
+     this.handleResize();
+     this.applyGraphicsQuality();
+     window.addEventListener('resize', this.handleResize);
++    window.addEventListener('orientationchange', this.handleResize);
++    window.visualViewport?.addEventListener('resize', this.handleResize);
+ 
+     this.audio.enterMatch(mapId);
+ 
+@@ -1483,6 +1485,8 @@ export class GameScene {
+ 
+     this.audio.leaveMatch();
+     window.removeEventListener('resize', this.handleResize);
++    window.removeEventListener('orientationchange', this.handleResize);
++    window.visualViewport?.removeEventListener('resize', this.handleResize);
+     this.inputController.dispose();
+ 
+     for (const entity of this.remoteEntities.values()) {
+diff --git a/client/src/game/InputController.ts b/client/src/game/InputController.ts
+index e0ba8ba..69c89a9 100644
+--- a/client/src/game/InputController.ts
++++ b/client/src/game/InputController.ts
+@@ -55,6 +55,17 @@ export class InputController {
+   private flashlightMode: FlashlightMode = 'toggle';
+ 
+   private readonly handleKeyDown = (event: KeyboardEvent): void => {
++    const target = event.target as HTMLElement | null;
++    if (
++      target &&
++      (target instanceof HTMLInputElement ||
++        target instanceof HTMLTextAreaElement ||
++        target instanceof HTMLSelectElement ||
++        target.isContentEditable)
++    ) {
++      return;
++    }
++
+     const isF3 = event.code === 'F3' || event.key === 'F3';
+     const isBackquote = event.code === 'Backquote' || event.key === '`';
+     const isF4 = event.code === 'F4' || event.key === 'F4';
+diff --git a/client/src/mobile/TouchControls.ts b/client/src/mobile/TouchControls.ts
+index 369f699..0d199e7 100644
+--- a/client/src/mobile/TouchControls.ts
++++ b/client/src/mobile/TouchControls.ts
+@@ -437,6 +437,7 @@ export class TouchControls {
+     this.lookDeltaX = 0;
+     this.lookDeltaY = 0;
+     this.joyKnob.style.transform = 'translate(-50%, -50%)';
++    this.interactBtn.classList.remove('pressed');
+     this.callbacks.onInteractUp();
+   }
+ 
+diff --git a/client/src/net/colyseusClient.ts b/client/src/net/colyseusClient.ts
+index 82854c5..f893bba 100644
+--- a/client/src/net/colyseusClient.ts
++++ b/client/src/net/colyseusClient.ts
+@@ -213,7 +213,8 @@ function getDefaultServerBaseUrl(): string {
+     return configured.trim().replace(/\/$/, '');
+   }
+   const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+-  return `${protocol}//${window.location.hostname}:2567`;
++  const host = window.location.hostname || 'localhost';
++  return `${protocol}//${host}:2567`;
+ }
+ 
+ export class GameNetworkClient {
+@@ -252,9 +253,17 @@ export class GameNetworkClient {
+ 
+   async lookupRoomByCode(code: string): Promise<RoomLookupResponse> {
+     const cleaned = code.trim().toUpperCase();
+-    const response = await fetch(
+-      `${this.serverBaseUrl}/api/rooms/by-code/${encodeURIComponent(cleaned)}`,
+-    );
++    if (!cleaned) {
++      throw new Error('Please enter a 6-character room code.');
++    }
++    let response: Response;
++    try {
++      response = await fetch(
++        `${this.serverBaseUrl}/api/rooms/by-code/${encodeURIComponent(cleaned)}`,
++      );
++    } catch {
++      throw new Error('Cannot reach the game server. Check your connection and try again.');
++    }
+     if (!response.ok) {
+       let message = 'Unable to join room.';
+       try {
+diff --git a/server/src/game/AIGrannyController.ts b/server/src/game/AIGrannyController.ts
+index b4d0af9..e51d61a 100644
+--- a/server/src/game/AIGrannyController.ts
++++ b/server/src/game/AIGrannyController.ts
+@@ -91,6 +91,10 @@ export class AIGrannyController implements GrannyController {
+   private pathGoal: Vec2 | null = null;
+   private repathCooldownSec = 0;
+   private elapsedSec = 0;
++  private lastProgressPos: Vec2 | null = null;
++  private stuckTimerSec = 0;
++  private investigateTravelSec = 0;
++  private lastPathUnreachable = false;
+ 
+   onNoiseHeard(
+     event: NoiseEvent,
+@@ -345,6 +349,12 @@ export class AIGrannyController implements GrannyController {
+     this.aiState = nextState;
+     this.currentPath = [];
+     this.pathGoal = null;
++    this.stuckTimerSec = 0;
++    this.lastProgressPos = null;
++    this.lastPathUnreachable = false;
++    if (nextState === 'investigate') {
++      this.investigateTravelSec = 0;
++    }
+   }
+ 
+   private findVisibleTarget(
+@@ -407,12 +417,17 @@ export class AIGrannyController implements GrannyController {
+     goal: Vec2,
+     speed: number,
+     context: GrannyControllerContext,
+-  ): { input: ControlInput; arrived: boolean } {
++  ): { input: ControlInput; arrived: boolean; unreachable: boolean; stuck: boolean } {
+     const distToGoal = Math.hypot(goal.x - pos2D.x, goal.z - pos2D.z);
+     if (distToGoal <= GRANNY_AI_CONFIG.waypointReachRadius) {
+       this.currentPath = [];
++      this.stuckTimerSec = 0;
++      this.lastProgressPos = null;
++      this.lastPathUnreachable = false;
+       return {
+         arrived: true,
++        unreachable: false,
++        stuck: false,
+         input: {
+           moveForward: 0,
+           moveRight: 0,
+@@ -446,10 +461,22 @@ export class AIGrannyController implements GrannyController {
+         path = findPath(coarseGrid, pos2D, goal, true, { allowPartialOnLimit: true });
+       }
+       this.currentPath = path;
++      this.lastPathUnreachable = path.length === 0;
+       this.pathGoal = { x: goal.x, z: goal.z };
+       this.repathCooldownSec = GRANNY_AI_CONFIG.repathIntervalSec;
+     }
+ 
++    // Track actual world movement to detect stuck/wedged states.
++    if (!this.lastProgressPos) {
++      this.lastProgressPos = { x: pos2D.x, z: pos2D.z };
++      this.stuckTimerSec = 0;
++    } else if (Math.hypot(pos2D.x - this.lastProgressPos.x, pos2D.z - this.lastProgressPos.z) >= 0.25) {
++      this.lastProgressPos = { x: pos2D.x, z: pos2D.z };
++      this.stuckTimerSec = 0;
++    } else {
++      this.stuckTimerSec += context.dt;
++    }
++
+     while (this.currentPath.length > 0) {
+       const head = this.currentPath[0]!;
+       const headDist = Math.hypot(head.x - pos2D.x, head.z - pos2D.z);
+@@ -467,8 +494,11 @@ export class AIGrannyController implements GrannyController {
+     if (doorToOpen) {
+       this.pendingDoorId = doorToOpen;
+       this.doorDelayRemainingSec = GRANNY_DOOR_OPEN_DELAY_SEC;
++      this.stuckTimerSec = 0;
+       return {
+         arrived: false,
++        unreachable: false,
++        stuck: false,
+         input: {
+           moveForward: 0,
+           moveRight: 0,
+@@ -494,6 +524,8 @@ export class AIGrannyController implements GrannyController {
+ 
+     return {
+       arrived: false,
++      unreachable: this.lastPathUnreachable,
++      stuck: this.stuckTimerSec >= 2.2,
+       input: {
+         moveForward: moveFactor,
+         moveRight: 0,
+@@ -541,9 +573,16 @@ export class AIGrannyController implements GrannyController {
+     const wp = waypoints[this.waypointIndex % waypoints.length]!;
+     const result = this.followPathToward(pos2D, wp, GRANNY_AI_CONFIG.patrolSpeed, context);
+ 
+-    if (result.arrived) {
++    if (result.arrived || result.unreachable || result.stuck) {
+       this.waypointIndex = (this.waypointIndex + 1) % waypoints.length;
+-      this.pauseRemainingSec = GRANNY_AI_CONFIG.waypointPauseSec;
++      this.pauseRemainingSec = result.arrived ? GRANNY_AI_CONFIG.waypointPauseSec : 0.2;
++      if (!result.arrived) {
++        this.currentPath = [];
++        this.pathGoal = null;
++        this.stuckTimerSec = 0;
++        this.lastProgressPos = null;
++        this.lastPathUnreachable = false;
++      }
+     }
+ 
+     this.maybeQueuePatrolTrap(pos2D, context);
+@@ -590,6 +629,7 @@ export class AIGrannyController implements GrannyController {
+       return this.stepPatrol(pos2D, context);
+     }
+ 
++    this.investigateTravelSec += context.dt;
+     const result = this.followPathToward(
+       pos2D,
+       this.investigateTarget,
+@@ -598,6 +638,12 @@ export class AIGrannyController implements GrannyController {
+     );
+ 
+     if (!result.arrived) {
++      // Avoid getting permanently stuck if a noise originated behind a locked door or unreachable room.
++      if (result.unreachable || result.stuck || this.investigateTravelSec >= 14) {
++        this.investigateTarget = null;
++        this.transitionTo('patrol');
++        return this.stepPatrol(pos2D, context);
++      }
+       return result.input;
+     }
+ 
+@@ -807,5 +853,9 @@ export class AIGrannyController implements GrannyController {
+     this.pathGoal = null;
+     this.repathCooldownSec = 0;
+     this.elapsedSec = 0;
++    this.lastProgressPos = null;
++    this.stuckTimerSec = 0;
++    this.investigateTravelSec = 0;
++    this.lastPathUnreachable = false;
+   }
+ }
+diff --git a/server/tests/ai_lifecycle.test.mjs b/server/tests/ai_lifecycle.test.mjs
+index ccc564e..da1a4dd 100644
+--- a/server/tests/ai_lifecycle.test.mjs
++++ b/server/tests/ai_lifecycle.test.mjs
+@@ -243,4 +243,48 @@ describe('Granny AI state machine lifecycle', () => {
+       's1',
+     );
+   });
++
++  it('recovers to PATROL when investigating a noise behind a locked door instead of getting stuck', () => {
++    const map = getMapConfig('apartment');
++    const ai = new AIGrannyController();
++    const lockedDoors = map.doors.map((door) => ({ door, state: 'locked' }));
++    const grannyPos = { x: map.grannySpawn.x, y: 0, z: map.grannySpawn.z };
++    const exitDoor = map.doors.find((d) => d.isExitDoor) ?? map.doors[0];
++    assert.ok(exitDoor, 'expected at least one door');
++
++    // Emit a noise on the far side of a locked door / unreachable zone
++    ai.onNoiseHeard(
++      {
++        id: 99,
++        emitterId: 's1',
++        source: 'noise_maker',
++        position: { x: map.exitZone.position.x, y: 0, z: map.exitZone.position.z },
++        loudness: 2.0,
++        radius: 30,
++        timestampMs: 1000,
++      },
++      grannyPos,
++      map,
++      map.boxes,
++      40,
++    );
++    assert.equal(ai.getDebugInfo().aiState, 'investigate');
++
++    // Tick AI without moving: it should detect the unreachable/stuck target and recover to patrol
++    for (let i = 0; i < 60; i += 1) {
++      ai.getInput({
++        dt: 0.05,
++        nowMs: 1000 + i * 50,
++        position: grannyPos,
++        yaw: 0,
++        map,
++        colliders: map.boxes,
++        doors: lockedDoors,
++        targets: [],
++      });
++      if (ai.getDebugInfo().aiState === 'patrol') break;
++    }
++
++    assert.equal(ai.getDebugInfo().aiState, 'patrol');
++  });
+ });

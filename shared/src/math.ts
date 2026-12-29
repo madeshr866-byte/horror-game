@@ -13,10 +13,11 @@ export function lerp(start: number, end: number, t: number): number {
 }
 
 export function normalizeAngle(angle: number): number {
-  let result = angle;
-  while (result > Math.PI) result -= Math.PI * 2;
-  while (result < -Math.PI) result += Math.PI * 2;
-  return result;
+  if (!Number.isFinite(angle)) return 0;
+  if (angle >= -Math.PI && angle <= Math.PI) return angle;
+  // Constant time: a subtraction loop never ends for huge client-supplied values.
+  const turn = Math.PI * 2;
+  return ((((angle + Math.PI) % turn) + turn) % turn) - Math.PI;
 }
 
 export function lerpAngle(start: number, end: number, t: number): number {

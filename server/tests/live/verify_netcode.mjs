@@ -191,7 +191,7 @@ async function testPlayerGrannyMode() {
       moveRight: 0,
       yaw: 0,
       pitch: 0,
-      sprint: false,
+      sprint: true,
       crouch: false,
     });
     room2.send('game:input', {
@@ -214,7 +214,7 @@ async function testPlayerGrannyMode() {
   console.log('Player Granny moved:', bobDist.toFixed(2), '| Survivor moved:', aliceDist.toFixed(2));
   assert.ok(bobDist > 1.5, `Expected Player Granny to move >1.5m, got ${bobDist}`);
   assert.ok(aliceDist > 1.5, `Expected Survivor to move >1.5m, got ${aliceDist}`);
-  assert.ok(aliceDist > bobDist, 'Expected Survivor (4.2 m/s) to outpace Granny (3.35 m/s)');
+  assert.ok(aliceDist > bobDist, 'Expected sprinting Survivor (5.5 m/s) to outpace Granny (4.5 m/s)');
 
   room1.send('lobby:returnToLobby', {});
   await waitForPhase(room2, 'lobby');

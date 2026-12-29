@@ -207,7 +207,7 @@ export const ROLE_RULES: Readonly<Record<EntityRole, RoleRules>> = {
     accentColorHex: 0xd5e3e8,
   },
   granny: {
-    moveSpeed: 3.35,
+    moveSpeed: 4.5,
     hearingRadius: 12.0,
     attackRange: 1.65,
     attackCooldownMs: 1800,

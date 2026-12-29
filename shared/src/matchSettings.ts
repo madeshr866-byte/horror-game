@@ -33,7 +33,7 @@ export const MATCH_DIFFICULTY_PRESETS: Readonly<
 > = {
   easy: {
     preset: 'easy',
-    grannySpeedMultiplier: 0.85,
+    grannySpeedMultiplier: 0.92,
     hearingRadius: 9,
     survivorLives: 4,
     objectiveItemCount: 2,
@@ -63,7 +63,7 @@ export const MATCH_DIFFICULTY_PRESETS: Readonly<
   },
   hard: {
     preset: 'hard',
-    grannySpeedMultiplier: 1.18,
+    grannySpeedMultiplier: 1.12,
     hearingRadius: 15,
     survivorLives: 2,
     objectiveItemCount: 3,

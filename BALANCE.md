@@ -23,7 +23,7 @@ Every tunable gameplay, AI, horror-feedback, audio, match-flow, and per-map bala
 | `SURVIVOR_STARTING_LIVES` | `shared/src/constants.ts` | `3` | More catches allowed before entering downed/eliminated (overridden by match settings preset). |
 | `SURVIVOR_CAUGHT_STUN_MS` | `shared/src/constants.ts` | `1600` ms | Longer screen-lock stun after a catch before respawn. |
 | `SURVIVOR_RESPAWN_INVULN_MS` | `shared/src/constants.ts` | `2200` ms | Longer spawn protection window after respawning. |
-| `ROLE_RULES.granny.moveSpeed` | `shared/src/constants.ts` | `3.35` m/s | Faster Player Granny walking speed (scaled by `grannySpeedMultiplier`). |
+| `ROLE_RULES.granny.moveSpeed` | `shared/src/constants.ts` | `4.5` m/s | Faster Player Granny walking speed (scaled by `grannySpeedMultiplier`). |
 | `ROLE_RULES.granny.hearingRadius` | `shared/src/constants.ts` | `12.0` m | Base hearing distance scaled by noise loudness (overridden by match settings `hearingRadius`). |
 | `ROLE_RULES.granny.attackRange` | `shared/src/constants.ts` | `1.65` m | More forgiving melee catch reach for both AI and Player Granny. |
 | `ROLE_RULES.granny.attackCooldownMs` | `shared/src/constants.ts` | `1800` ms | Longer delay between consecutive attacks. |
@@ -170,7 +170,7 @@ Defined in [`shared/src/matchSettings.ts`](file:///home/antigravity/shared/src/m
 
 | Setting | Easy | Normal | Hard | Custom Limits (`MATCH_SETTINGS_LIMITS`) |
 | --- | --- | --- | --- | --- |
-| `grannySpeedMultiplier` | `0.85` | `1.0` | `1.18` | `0.7` – `1.4` |
+| `grannySpeedMultiplier` | `0.92` | `1.0` | `1.12` | `0.7` – `1.4` |
 | `hearingRadius` (m) | `9` | `12` | `15` | `6` – `20` |
 | `survivorLives` | `4` | `3` | `2` | `1` – `5` (integer) |
 | `objectiveItemCount` | `2` | `2` | `3` | `1` – `4` (integer) |

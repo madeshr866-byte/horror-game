@@ -44,7 +44,7 @@ export const MAP_SUMMARIES: readonly MapSummary[] = MAP_LIST.map((map) => {
 });
 
 export function isValidMapId(value: string): value is MapId {
-  return value in MAP_REGISTRY;
+  return Object.prototype.hasOwnProperty.call(MAP_REGISTRY, value);
 }
 
 export function getMapConfig(mapId: MapId): MapConfig {

@@ -181,6 +181,7 @@ gameServer.define(ROOM_NAME, EscapeRoom);
 
 // Wrap HTTP request listeners installed by Colyseus attachMatchMakingRoutes() so
 // /matchmake/* endpoints strictly enforce ALLOWED_ORIGINS just like Express routes.
+const MAX_MATCHMAKE_BODY_BYTES = 16 * 1024;
 const existingRequestListeners = httpServer.listeners('request').slice(0) as Array<
   (req: http.IncomingMessage, res: http.ServerResponse) => void
 >;
@@ -192,6 +193,19 @@ httpServer.on('request', (req, res) => {
     res.writeHead(403, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'Origin not allowed.', code: 'ORIGIN_FORBIDDEN' }));
     return;
+  }
+  // Colyseus buffers /matchmake bodies without any limit, so cap them here.
+  if (req.url?.startsWith('/matchmake/')) {
+    if (Number(req.headers['content-length'] ?? 0) > MAX_MATCHMAKE_BODY_BYTES) {
+      res.writeHead(413, { Connection: 'close' });
+      res.end();
+      return;
+    }
+    let received = 0;
+    req.on('data', (chunk: Buffer) => {
+      received += chunk.length;
+      if (received > MAX_MATCHMAKE_BODY_BYTES) req.destroy();
+    });
   }
   for (const listener of existingRequestListeners) {
     listener.call(httpServer, req, res);

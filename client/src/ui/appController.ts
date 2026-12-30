@@ -265,7 +265,7 @@ export class AppController {
     // Unlock Web Audio on first click or touch (required for iOS Safari).
     window.addEventListener('touchstart', this.unlockAudioOnGesture, { once: true, passive: true });
     window.addEventListener('pointerdown', this.unlockAudioOnGesture, { once: true });
-    window.addEventListener('click', this.unlockAudioOnGesture, { passive: true });
+    window.addEventListener('click', this.unlockAudioOnGesture, { once: true, passive: true });
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
     window.addEventListener('pagehide', this.handlePageHide);
     window.addEventListener('pageshow', this.handlePageShow);

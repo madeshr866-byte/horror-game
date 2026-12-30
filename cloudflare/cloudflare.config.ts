@@ -42,7 +42,7 @@ export default defineConfig({
       PORT: bindings.text('2567'),
       TRUST_PROXY: bindings.text('1'),
       // Replace with your production Cloudflare Pages origin(s), comma-separated, no trailing slash.
-      ALLOWED_ORIGINS: bindings.text('https://<your-pages-project>.pages.dev'),
+      ALLOWED_ORIGINS: bindings.text('https://granny-escape-16p.pages.dev'),
       // Upload via `cf deploy --secrets-file .dev.vars` or `cf workers secrets update METRICS_TOKEN`.
       // Never commit a secret value to this file.
       METRICS_TOKEN: bindings.secret(),

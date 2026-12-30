@@ -210,20 +210,33 @@ export class TouchControls {
     const interactTitle = makeEl('span', 'touch-btn-title', 'USE');
     this.interactSub = makeEl('span', 'touch-btn-prompt', '');
     this.interactBtn.append(interactTitle, this.interactSub);
+    let interactPointerId: number | null = null;
     this.interactBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      interactPointerId = e.pointerId;
+      this.interactBtn.setPointerCapture?.(e.pointerId);
       this.callbacks.onHapticInteract();
       this.callbacks.onInteractDown();
       this.interactBtn.classList.add('pressed');
     });
-    const endInteract = (): void => {
+    const endInteract = (e?: PointerEvent): void => {
+      if (e && interactPointerId !== null && e.pointerId !== interactPointerId) return;
+      if (interactPointerId !== null) {
+        try {
+          this.interactBtn.releasePointerCapture?.(interactPointerId);
+        } catch {
+          // Ignore if capture was already released.
+        }
+        interactPointerId = null;
+      }
       this.interactBtn.classList.remove('pressed');
+    this.gInteractBtn.classList.remove('pressed');
       this.callbacks.onInteractUp();
     };
     this.interactBtn.addEventListener('pointerup', endInteract);
     this.interactBtn.addEventListener('pointercancel', endInteract);
-    this.interactBtn.addEventListener('pointerleave', endInteract);
+    this.interactBtn.addEventListener('lostpointercapture', () => endInteract());
 
     this.sprintBtn = makeEl('button', 'touch-btn touch-toggle-btn', 'Sprint');
     this.sprintBtn.type = 'button';
@@ -305,14 +318,32 @@ export class TouchControls {
     this.gInteractBtn = makeEl('button', 'touch-btn', 'Door');
     this.gInteractBtn.type = 'button';
     this.gInteractBtn.id = 'touch-btn-granny-door';
+    let gInteractPointerId: number | null = null;
     this.gInteractBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      gInteractPointerId = e.pointerId;
+      this.gInteractBtn.setPointerCapture?.(e.pointerId);
+      this.gInteractBtn.classList.add('pressed');
       this.callbacks.onInteractDown();
       this.callbacks.onHapticInteract();
     });
-    this.gInteractBtn.addEventListener('pointerup', () => this.callbacks.onInteractUp());
-    this.gInteractBtn.addEventListener('pointercancel', () => this.callbacks.onInteractUp());
+    const endGrannyInteract = (e?: PointerEvent): void => {
+      if (e && gInteractPointerId !== null && e.pointerId !== gInteractPointerId) return;
+      if (gInteractPointerId !== null) {
+        try {
+          this.gInteractBtn.releasePointerCapture?.(gInteractPointerId);
+        } catch {
+          // Ignore if capture was already released.
+        }
+        gInteractPointerId = null;
+      }
+      this.gInteractBtn.classList.remove('pressed');
+      this.callbacks.onInteractUp();
+    };
+    this.gInteractBtn.addEventListener('pointerup', endGrannyInteract);
+    this.gInteractBtn.addEventListener('pointercancel', endGrannyInteract);
+    this.gInteractBtn.addEventListener('lostpointercapture', () => endGrannyInteract());
 
     this.gScentBtn = createTouchAbilityBtn('touch-btn-scent', 'Scent', () => {
       this.callbacks.onUseAbility('scent_pulse');
@@ -437,6 +468,7 @@ export class TouchControls {
     this.lookDeltaX = 0;
     this.lookDeltaY = 0;
     this.joyKnob.style.transform = 'translate(-50%, -50%)';
+    this.interactBtn.classList.remove('pressed');
     this.callbacks.onInteractUp();
   }
 

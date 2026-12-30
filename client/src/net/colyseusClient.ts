@@ -213,7 +213,8 @@ function getDefaultServerBaseUrl(): string {
     return configured.trim().replace(/\/$/, '');
   }
   const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
-  return `${protocol}//${window.location.hostname}:2567`;
+  const host = window.location.hostname || 'localhost';
+  return `${protocol}//${host}:2567`;
 }
 
 export class GameNetworkClient {
@@ -252,9 +253,17 @@ export class GameNetworkClient {
 
   async lookupRoomByCode(code: string): Promise<RoomLookupResponse> {
     const cleaned = code.trim().toUpperCase();
-    const response = await fetch(
-      `${this.serverBaseUrl}/api/rooms/by-code/${encodeURIComponent(cleaned)}`,
-    );
+    if (!cleaned) {
+      throw new Error('Please enter a 6-character room code.');
+    }
+    let response: Response;
+    try {
+      response = await fetch(
+        `${this.serverBaseUrl}/api/rooms/by-code/${encodeURIComponent(cleaned)}`,
+      );
+    } catch {
+      throw new Error('Cannot reach the game server. Check your connection and try again.');
+    }
     if (!response.ok) {
       let message = 'Unable to join room.';
       try {

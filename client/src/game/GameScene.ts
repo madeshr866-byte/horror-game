@@ -214,6 +214,9 @@ export class GameScene {
   private lastInputSendMs = 0;
   private lastTelemetryMs = 0;
   private disposed = false;
+  private sortedMapLights: BuiltMap['lights'] = [];
+  private lastLightSortX = Number.NaN;
+  private lastLightSortZ = Number.NaN;
 
   private readonly handleResize = (): void => {
     const width = Math.max(1, window.innerWidth);
@@ -425,6 +428,8 @@ export class GameScene {
     this.handleResize();
     this.applyGraphicsQuality();
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleResize);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
 
     this.audio.enterMatch(mapId);
 
@@ -896,7 +901,26 @@ export class GameScene {
     let closestPoint: THREE.PointLight | null = null;
     let closestDistSq = Number.POSITIVE_INFINITY;
 
-    for (const handle of [...this.builtMap.lights].sort((a, b) => Math.hypot(a.position.x - this.camera.position.x, a.position.z - this.camera.position.z) - Math.hypot(b.position.x - this.camera.position.x, b.position.z - this.camera.position.z))) {
+    const camX = this.camera.position.x;
+    const camZ = this.camera.position.z;
+    if (
+      this.sortedMapLights.length !== this.builtMap.lights.length ||
+      Number.isNaN(this.lastLightSortX) ||
+      (camX - this.lastLightSortX) * (camX - this.lastLightSortX) +
+        (camZ - this.lastLightSortZ) * (camZ - this.lastLightSortZ) >
+        0.25
+    ) {
+      this.sortedMapLights = this.builtMap.lights.slice();
+      this.sortedMapLights.sort((a, b) => {
+        const da = (a.position.x - camX) ** 2 + (a.position.z - camZ) ** 2;
+        const db = (b.position.x - camX) ** 2 + (b.position.z - camZ) ** 2;
+        return da - db;
+      });
+      this.lastLightSortX = camX;
+      this.lastLightSortZ = camZ;
+    }
+
+    for (const handle of this.sortedMapLights) {
       if (!handle.isPoint) {
         // Player Granny gets a slight dark-vision ambient boost for fairness.
         handle.light.intensity = (handle.baseIntensity + grannyBoost) * brightness;
@@ -1483,6 +1507,8 @@ export class GameScene {
 
     this.audio.leaveMatch();
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleResize);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
     this.inputController.dispose();
 
     for (const entity of this.remoteEntities.values()) {

@@ -56,17 +56,31 @@ export function createHowToPlayModal(onClose: () => void): HTMLElement {
   const surv = makeEl('section', 'guide-section');
   surv.appendChild(makeEl('h3', 'guide-heading guide-survivor', 'Survivor Controls'));
   const survList = makeEl('ul', 'guide-list');
-  for (const line of [
-    'WASD + Mouse — Move & look (Click canvas to lock cursor)',
-    'Shift — Sprint (faster, drains stamina, loud footsteps)',
-    'C — Crouch (silent footsteps, slower speed)',
-    'E — Interact (doors, items, objective stations, hiding spots)',
-    'Hold E — Disarm bear trap (2 s) or revive downed teammate (4 s)',
-    'F — Toggle flashlight (drains battery; makes you easier to spot)',
-    'G — Drop first item (loud distraction noise)',
-    'Right-Click — Throw Noise Maker item to lure Granny away',
-    'P / Settings — Pause & adjust settings mid-match',
-  ]) {
+  const isTouch = isTouchDevice();
+  for (const line of isTouch
+    ? [
+        'Left Thumb — Move joystick',
+        'Right Thumb — Drag to look around',
+        'Sprint — Toggle sprint (faster, drains stamina, loud footsteps)',
+        'Crouch — Toggle crouch (silent footsteps, slower speed)',
+        'USE — Interact (doors, items, objective stations, hiding spots)',
+        'Hold USE — Disarm bear trap (2 s) or revive downed teammate (4 s)',
+        'Light — Toggle flashlight (drains battery; makes you easier to spot)',
+        'Drop — Drop first item (loud distraction noise)',
+        'Throw — Throw Noise Maker item to lure Granny away',
+        'Settings — Pause & adjust controls mid-match',
+      ]
+    : [
+        'WASD + Mouse — Move & look (Click canvas to lock cursor)',
+        'Shift — Sprint (faster, drains stamina, loud footsteps)',
+        'C — Crouch (silent footsteps, slower speed)',
+        'E — Interact (doors, items, objective stations, hiding spots)',
+        'Hold E — Disarm bear trap (2 s) or revive downed teammate (4 s)',
+        'F — Toggle flashlight (drains battery; makes you easier to spot)',
+        'G — Drop first item (loud distraction noise)',
+        'Right-Click — Throw Noise Maker item to lure Granny away',
+        'P / Settings — Pause & adjust settings mid-match',
+      ]) {
     survList.appendChild(makeEl('li', undefined, line));
   }
   surv.appendChild(survList);
@@ -75,15 +89,25 @@ export function createHowToPlayModal(onClose: () => void): HTMLElement {
   const granny = makeEl('section', 'guide-section');
   granny.appendChild(makeEl('h3', 'guide-heading guide-granny', 'Granny Controls'));
   const grannyList = makeEl('ul', 'guide-list');
-  for (const line of [
-    'Left-Click / F — Attack nearby survivor',
-    'E — Open or close unlocked doors',
-    'Q — Scent Pulse (reveals nearest unhidden survivor, 25 s CD)',
-    'Shift — Lunge (speed burst +40% then brief slow, 20 s CD)',
-    'R — Bear Trap (place up to 2; roots survivors 3 s)',
-    'T — Door Lock (seal a closed door for 10 s, 30 s CD)',
-    'Stare into an occupied hiding spot from <1.5 m for 2 s to reveal',
-  ]) {
+  for (const line of isTouch
+    ? [
+        'ATTACK — Strike nearby survivor',
+        'Door — Open or close unlocked doors',
+        'Scent — Scent Pulse (reveals nearest unhidden survivor, 25 s CD)',
+        'Lunge — Speed burst +40% then brief slow (20 s CD)',
+        'Trap — Place Bear Trap (up to 2; roots survivors 3 s)',
+        'Lock — Seal a closed door for 10 s (30 s CD)',
+        'Stare into an occupied hiding spot from <1.5 m for 2 s to reveal',
+      ]
+    : [
+        'Left-Click / F — Attack nearby survivor',
+        'E — Open or close unlocked doors',
+        'Q — Scent Pulse (reveals nearest unhidden survivor, 25 s CD)',
+        'Shift — Lunge (speed burst +40% then brief slow, 20 s CD)',
+        'R — Bear Trap (place up to 2; roots survivors 3 s)',
+        'T — Door Lock (seal a closed door for 10 s, 30 s CD)',
+        'Stare into an occupied hiding spot from <1.5 m for 2 s to reveal',
+      ]) {
     grannyList.appendChild(makeEl('li', undefined, line));
   }
   granny.appendChild(grannyList);

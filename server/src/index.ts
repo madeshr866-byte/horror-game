@@ -195,7 +195,8 @@ httpServer.on('request', (req, res) => {
     return;
   }
   // Colyseus buffers /matchmake bodies without any limit, so cap them here.
-  if (req.url?.startsWith('/matchmake/')) {
+  // Same test Colyseus uses to route, so no URL reaches it uncapped.
+  if (req.url?.includes('/matchmake')) {
     if (Number(req.headers['content-length'] ?? 0) > MAX_MATCHMAKE_BODY_BYTES) {
       res.writeHead(413, { Connection: 'close' });
       res.end();
